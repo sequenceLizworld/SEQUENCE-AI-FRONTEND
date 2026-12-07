@@ -40,7 +40,7 @@ export const Modal: React.FC<ModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/75 backdrop-blur-xs"
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/75 backdrop-blur-sm"
       role="dialog"
       aria-modal="true"
       aria-labelledby="seq-modal-title"
@@ -65,7 +65,7 @@ export const Modal: React.FC<ModalProps> = ({
             aria-label="Close modal"
             className="p-1.5 rounded-lg text-seq-muted hover:text-seq-text hover:bg-seq-elevated transition-colors"
           >
-            <X className="h-4 w-4"/>
+            <X className="h-4 w-4" />
           </button>
         </div>
 
