@@ -33,6 +33,11 @@ export const ApiErrorAlert: React.FC<ApiErrorAlertProps> = ({ error, className }
     .join(' • ');
 
   return (
-    <AlertBanner className="{className}" description="{metaSuffix" title="{`${parsed.message}${detailText}`}" undefined} variant="danger" ||/>
+    <AlertBanner
+      variant="danger"
+      className={className}
+      title={`${parsed.message}${detailText}`}
+      description={metaSuffix || undefined}
+    />
   );
 };
