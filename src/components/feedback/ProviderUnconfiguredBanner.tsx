@@ -15,6 +15,13 @@ export const ProviderUnconfiguredBanner: React.FC<ProviderUnconfiguredBannerProp
   className,
 }) => {
   return (
-    <AlertBanner ${ ${requiredEnvKey} 'No ?? Awaiting Backend Configuration`} Integration Owner SEQUENCE-AI-BACKEND.' backend be className="{className}" configured configures credential description="{`The" environment. fallbackHint generated in is not on reported responses server simulated that the this title="{`${providerName}" until variant="warning" will }`}/>
+    <AlertBanner
+      variant="warning"
+      className={className}
+      title={`${providerName} — Awaiting Backend Configuration`}
+      description={`The ${requiredEnvKey} credential is not configured on SEQUENCE-AI-BACKEND. ${
+        fallbackHint ?? 'No simulated responses will be generated until the Owner configures this integration in the backend environment.'
+      }`}
+    />
   );
 };
