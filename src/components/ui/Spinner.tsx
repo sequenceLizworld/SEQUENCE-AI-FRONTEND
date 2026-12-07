@@ -17,7 +17,7 @@ const sizeClasses = {
 export const Spinner: React.FC<SpinnerProps> = ({ label, size = 'md', className }) => {
   return (
     <div className={cn('inline-flex items-center gap-2.5 text-seq-muted', className)}>
-      <Loader2 className="{cn('animate-spin" sizeClasses[size])} text-seq-accent',/>
+      <Loader2 className={cn('animate-spin text-seq-accent', sizeClasses[size])} />
       {label && <span className="text-sm">{label}</span>}
     </div>
   );
