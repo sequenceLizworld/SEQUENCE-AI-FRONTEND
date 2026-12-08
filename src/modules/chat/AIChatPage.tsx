@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { PageHeader } from '@/components/layout';
 import { Badge, Card } from '@/components/ui';
@@ -52,6 +52,12 @@ export const AIChatPage: React.FC = () => {
   const geminiConfigured = geminiProvider?.configured ?? true;
   const defaultModel = geminiProvider?.defaultModel || 'gemini-2.5-pro';
 
+  useEffect(() => {
+    if (geminiProvider?.defaultModel) {
+      setSelectedModel(geminiProvider.defaultModel);
+    }
+  }, [geminiProvider?.defaultModel]);
+
   const sendMessageMutation = useMutation({
     mutationFn: async (messageText: string) => {
       return aiEngineApi.sendMessage({
@@ -69,10 +75,8 @@ export const AIChatPage: React.FC = () => {
         conversationId: selectedConversationId ?? 'new',
         role: 'USER',
         content: messageText,
-        model: null,
-        promptTokens: null,
-        completionTokens: null,
-        totalTokens: null,
+        modelUsed: null,
+        tokenCount: null,
         createdAt: new Date().toISOString(),
       };
       setOptimisticMessages((prev) => [...prev, tempUserMsg]);
@@ -162,7 +166,7 @@ export const AIChatPage: React.FC = () => {
         />
 
         <Card
-          padding="none"
+          noPadding
           className="flex-1 flex flex-col min-h-[520px] lg:h-[calc(100vh-11rem)] overflow-hidden"
         >
           <MessageThread
