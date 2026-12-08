@@ -114,4 +114,126 @@ export const AdminPage: React.FC = () => {
     },
     onError: (err) => setAdminError(normalizeApiError(err)),
   });
-  
+  const suspendMutation = useMutation({
+    mutationFn: (params: { userId: string; suspended: boolean }) =>
+      adminApi.suspendUser(params.userId, params.suspended),
+    onSuccess: () => {
+      setAdminError(null);
+      queryClient.invalidateQueries({ queryKey: ['admin', 'users'] });
+    },
+    onError: (err) => setAdminError(normalizeApiError(err)),
+  });
+
+  const toggleModuleMutation = useMutation({
+    mutationFn: (params: { moduleKey: string; isEnabled: boolean }) =>
+      adminApi.toggleModule(params.moduleKey, params.isEnabled),
+    onSuccess: () => {
+      setAdminError(null);
+      queryClient.invalidateQueries({ queryKey: ['admin', 'modules'] });
+    },
+    onError: (err) => setAdminError(normalizeApiError(err)),
+  });
+
+  const upsertSettingMutation = useMutation({
+    mutationFn: () =>
+      adminApi.upsertSetting(settingKey.trim(), {
+        value: settingValue,
+        description: settingDescription.trim() || undefined,
+        isSecret: settingIsSecret,
+      }),
+    onSuccess: () => {
+      setAdminError(null);
+      setSettingKey('');
+      setSettingValue('');
+      setSettingDescription('');
+      setSettingIsSecret(false);
+      queryClient.invalidateQueries({ queryKey: ['admin', 'settings'] });
+    },
+    onError: (err) => setAdminError(normalizeApiError(err)),
+  });
+
+  const resolveSecurityMutation = useMutation({
+    mutationFn: (eventId: string) => adminApi.resolveSecurityEvent(eventId),
+    onSuccess: () => {
+      setAdminError(null);
+      queryClient.invalidateQueries({ queryKey: ['admin', 'security-events'] });
+    },
+    onError: (err) => setAdminError(normalizeApiError(err)),
+  });
+
+  return (
+    <div className="space-y-6">
+      <PageHeader
+        title="Super Admin Command Centre"
+        description="User approval governance, RBAC role control, runtime module switches, audit logs, and security incidents."
+        badge={
+          <Badge variant={isOwner ? 'accent' : 'indigo'}>
+            <Shield className="h-3 w-3" />
+            <span>{currentUser?.role}</span>
+          </Badge>
+        }
+      />
+      <ApiErrorAlert error={adminError} />
+
+      <Tabs
+        activeId={activeTab}
+        onChange={(id) =>
+          setActiveTab(id as 'users' | 'modules' | 'settings' | 'audit' | 'security')
+        }
+        items={[
+          { id: 'users', label: 'Users & Approvals', icon: <Users className="h-4 w-4" /> },
+          { id: 'modules', label: 'Module Toggles', icon: <Sliders className="h-4 w-4" /> },
+          ...(isOwner
+            ? [{ id: 'settings', label: 'System Settings', icon: <KeyRound className="h-4 w-4" /> }]
+            : []),
+          { id: 'audit', label: 'Audit Logs', icon: <ScrollText className="h-4 w-4" /> },
+          {
+            id: 'security',
+            label: 'Security Events',
+            icon: <AlertTriangle className="h-4 w-4" />,
+          },
+        ]}
+      />
+
+      {/* Users Tab */}
+      {activeTab === 'users' && (
+        <Card className="space-y-4">
+          <CardHeader
+            title="Registered Accounts & Access Governance"
+            subtitle="Approve PENDING_APPROVAL accounts, adjust roles (OWNER only), or suspend compromised users"
+          />
+
+          <div className="max-w-md">
+            <Input
+              label="Search Users"
+              placeholder="Filter by email or full name..."
+              value={userSearch}
+              onChange={(e) => setUserSearch(e.target.value)}
+            />
+          </div>
+
+          {usersQuery.isLoading ? (
+            <Spinner label="Loading user accounts..." />
+          ) : (
+            <div className="divide-y divide-seq-border">
+              {(usersQuery.data ?? []).map((u) => {
+                const targetIsOwner = u.role === 'OWNER';
+                return (
+                  <div
+                    key={u.id}
+                    className="py-3.5 flex flex-col lg:flex-row lg:items-center justify-between gap-3"
+                  >
+                    <div className="space-y-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <p className="text-sm font-semibold text-seq-text">{u.fullName}</p>
+                        <Badge variant={targetIsOwner ? 'accent' : 'indigo'}>{u.role}</Badge>
+                        <Badge variant={u.isApproved ? 'success' : 'warning'}>
+                          {u.isApproved ? 'Approved' : 'Pending Approval'}
+                        </Badge>
+                        {u.isSuspended && <Badge variant="danger">Suspended</Badge>}
+                      </div>
+                      <p className="text-xs text-seq-muted">
+                        {u.email} • Joined {new Date(u.createdAt).toLocaleDateString()}
+                      </p>
+                    </div>
+                    
