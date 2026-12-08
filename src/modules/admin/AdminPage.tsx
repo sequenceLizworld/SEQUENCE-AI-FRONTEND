@@ -419,4 +419,110 @@ export const AdminPage: React.FC = () => {
           )}
         </Card>
       )}
-      
+      {/* Audit Logs Tab */}
+      {activeTab === 'audit' && (
+        <Card className="space-y-4">
+          <CardHeader
+            title="Immutable Platform Audit Trail"
+            subtitle="Every privileged mutation, login, approval, and proposal action recorded in PostgreSQL"
+          />
+
+          {auditLogsQuery.isLoading ? (
+            <Spinner label="Loading audit logs..." />
+          ) : (
+            <>
+              <div className="divide-y divide-seq-border">
+                {(auditLogsQuery.data?.items ?? []).map((log) => (
+                  <div
+                    key={log.id}
+                    className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs"
+                  >
+                    <div className="space-y-0.5">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="font-mono font-semibold text-seq-text">{log.action}</span>
+                        <Badge variant={log.status === 'SUCCESS' ? 'success' : 'danger'}>
+                          {log.status}
+                        </Badge>
+                        <Badge variant="neutral">{log.resourceType}</Badge>
+                      </div>
+                      <p className="text-seq-muted">
+                        Actor: {log.actor?.email || log.actorId || 'System'} • IP:{' '}
+                        {log.ipAddress || 'n/a'}
+                      </p>
+                    </div>
+                    <span className="text-seq-muted shrink-0">
+                      {new Date(log.createdAt).toLocaleString()}
+                    </span>
+                  </div>
+                ))}
+              </div>
+              {auditLogsQuery.data && auditLogsQuery.data.pagination.totalPages > 1 && (
+                <div className="flex items-center justify-between pt-2">
+                  <span className="text-xs text-seq-muted">
+                    Page {auditLogsQuery.data.pagination.page} of{' '}
+                    {auditLogsQuery.data.pagination.totalPages}
+                  </span>
+                  <div className="flex gap-2">
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      disabled={auditPage <= 1}
+                      onClick={() => setAuditPage((p) => Math.max(1, p - 1))}
+                    >
+                      Previous
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      disabled={auditPage >= auditLogsQuery.data.pagination.totalPages}
+                      onClick={() => setAuditPage((p) => p + 1)}
+                    >
+                      Next
+                    </Button>
+                  </div>
+                </div>
+              )}
+            </>
+          )}
+        </Card>
+      )}
+      {/* Security Events Tab */}
+      {activeTab === 'security' && (
+        <Card className="space-y-4">
+          <CardHeader
+            title="Security Telemetry & Anomaly Events"
+            subtitle="Failed auth bursts, RBAC denials, sandbox blocks, and rate-limit events"
+          />
+          {securityEventsQuery.isLoading ? (
+            <Spinner label="Loading security events..." />
+          ) : (securityEventsQuery.data ?? []).length === 0 ? (
+            <p className="text-xs text-seq-muted">No security events recorded.</p>
+          ) : (
+            <div className="divide-y divide-seq-border">
+              {(securityEventsQuery.data ?? []).map((evt) => (
+                <div
+                  key={evt.id}
+                  className="py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                >
+                  <div className="space-y-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Badge
+                        variant={
+                          evt.severity === 'CRITICAL' || evt.severity === 'HIGH'
+                            ? 'danger'
+                            : 'warning'
+                        }
+                      >
+                        {evt.severity}
+                      </Badge>
+                      <span className="text-sm font-semibold text-seq-text">{evt.eventType}</span>
+                      <Badge variant={evt.resolved ? 'success' : 'warning'}>
+                        {evt.resolved ? 'Resolved' : 'Open'}
+                      </Badge>
+                    </div>
+                    <p className="text-xs text-seq-muted">{evt.description}</p>
+                    <p className="text-[11px] text-seq-muted">
+                      IP: {evt.ipAddress || 'n/a'} • {new Date(evt.createdAt).toLocaleString()}
+                    </p>
+                  </div>
+                  
