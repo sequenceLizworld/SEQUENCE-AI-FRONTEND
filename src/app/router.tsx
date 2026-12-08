@@ -11,6 +11,7 @@ import {
 import { LoginPage } from '@/modules/auth/LoginPage';
 import { RegisterPage } from '@/modules/auth/RegisterPage';
 import { PendingApprovalPage } from '@/modules/auth/PendingApprovalPage';
+import { ClaimOwnerPage } from '@/modules/auth/ClaimOwnerPage';
 import { CommandOverviewPage } from '@/modules/dashboard/CommandOverviewPage';
 import { AIChatPage } from '@/modules/chat/AIChatPage';
 import { AIBrainPage } from '@/modules/brain/AIBrainPage';
@@ -37,6 +38,7 @@ export const AppRouter: React.FC = () => {
         <Route element={<PublicOnlyRoute />}>
           <Route path="/login" element={<LoginPage />} />
           <Route path="/register" element={<RegisterPage />} />
+          <Route path="/claim-owner" element={<ClaimOwnerPage />} />
         </Route>
 
         {/* Pending Approval Screen (Accessible both post-registration and post-login) */}
