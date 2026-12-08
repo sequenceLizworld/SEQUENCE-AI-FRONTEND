@@ -51,4 +51,67 @@ export const AdminPage: React.FC = () => {
     queryFn: () => adminApi.listUsers({ search: userSearch.trim() || undefined }),
     enabled: activeTab === 'users',
   });
+  const modulesQuery = useQuery({
+    queryKey: ['admin', 'modules'],
+    queryFn: () => adminApi.listModules(),
+    enabled: activeTab === 'modules',
+  });
+
+  const settingsQuery = useQuery({
+    queryKey: ['admin', 'settings'],
+    queryFn: () => adminApi.listSettings(),
+    enabled: activeTab === 'settings' && isOwner,
+  });
+
+  const auditLogsQuery = useQuery({
+    queryKey: ['admin', 'audit-logs', auditPage],
+    queryFn: () => adminApi.listAuditLogs({ page: auditPage, limit: 20 }),
+    enabled: activeTab === 'audit',
+  });
+
+  const securityEventsQuery = useQuery({
+    queryKey: ['admin', 'security-events'],
+    queryFn: () => adminApi.listSecurityEvents(),
+    enabled: activeTab === 'security',
+  });
+
+  const approveMutation = useMutation({
+    mutationFn: (params: { userId: string; isApproved: boolean }) =>
+      adminApi.approveUser(params.userId, params.isApproved),
+    onSuccess: () => {
+      setAdminError(null);
+      queryClient.invalidateQueries({ queryKey: ['admin', 'users'] });
+    },
+    onError: (err) => setAdminError(normalizeApiError(err)),
+  });
+
+  const roleMutation = useMutation({
+    mutationFn: (params: { userId: string; role: Exclude<UserRole, 'OWNER'> }) =>
+      adminApi.updateUserRole(params.userId, params.role),
+    onSuccess: () => {
+      setAdminError(null);
+      queryClient.invalidateQueries({ queryKey: ['admin', 'users'] });
+    },
+    onError: (err) => setAdminError(normalizeApiError(err)),
+  });
+
+  const suspendMutation = useMutation({
+    mutationFn: (params: { userId: string; suspended: boolean }) =>
+      adminApi.suspendUser(params.userId, params.suspended),
+    onSuccess: () => {
+      setAdminError(null);
+      queryClient.invalidateQueries({ queryKey: ['admin', 'users'] });
+    },
+    onError: (err) => setAdminError(normalizeApiError(err)),
+  });
+
+  const toggleModuleMutation = useMutation({
+    mutationFn: (params: { moduleKey: string; isEnabled: boolean }) =>
+      adminApi.toggleModule(params.moduleKey, params.isEnabled),
+    onSuccess: () => {
+      setAdminError(null);
+      queryClient.invalidateQueries({ queryKey: ['admin', 'modules'] });
+    },
+    onError: (err) => setAdminError(normalizeApiError(err)),
+  });
   
