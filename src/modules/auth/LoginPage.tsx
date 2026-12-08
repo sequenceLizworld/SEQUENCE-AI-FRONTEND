@@ -4,7 +4,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { useQuery } from '@tanstack/react-query';
-import { Terminal, Lock, Mail, ArrowRight, ShieldCheck } from 'lucide-react';
+import { Terminal, Lock, Mail, ArrowRight, ShieldCheck, Eye, EyeOff } from 'lucide-react';
 import { Button, Card, Input } from '@/components/ui';
 import { ApiErrorAlert } from '@/components/feedback/ApiErrorAlert';
 import { authApi } from '@/api/endpoints/auth.api';
@@ -24,6 +24,7 @@ export const LoginPage: React.FC = () => {
   const location = useLocation();
   const login = useAuthStore((s) => s.login);
   const [apiError, setApiError] = useState<ApiClientError | null>(null);
+  const [showPassword, setShowPassword] = useState(false);
 
   const bootstrapStatusQuery = useQuery({
     queryKey: ['auth', 'bootstrap-status'],
@@ -79,15 +80,15 @@ export const LoginPage: React.FC = () => {
         </div>
 
         <Card className="p-6 sm:p-7 space-y-5">
-          {bootstrapStatusQuery.data?.ownerExists !== true && (
+          {bootstrapStatusQuery.data?.ownerExists === false && (
             <div className="rounded-xl border border-seq-accent/40 bg-seq-accent/10 p-3.5 text-xs space-y-1.5">
               <div className="flex items-center gap-1.5 font-semibold text-seq-text">
                 <ShieldCheck className="h-4 w-4 text-seq-accent shrink-0" />
                 <span>First-Time Platform Owner Setup</span>
               </div>
               <p className="text-seq-muted leading-relaxed">
-                Deploying {env.appName} without an Owner account yet? Use your server bootstrap
-                secret to claim and activate the single root Owner profile.
+                No Owner account exists yet. Complete the one-time Owner setup to activate the root
+                administrator profile.
               </p>
               <Link
                 to="/claim-owner"
@@ -113,10 +114,20 @@ export const LoginPage: React.FC = () => {
 
             <Input
               label="Password"
-              type="password"
+              type={showPassword ? 'text' : 'password'}
               autoComplete="current-password"
               placeholder="Enter your password"
               leftAddon={<Lock className="h-4 w-4" />}
+              rightAddon={
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((prev) => !prev)}
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  className="text-seq-muted hover:text-seq-text focus:outline-none"
+                >
+                  {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                </button>
+              }
               error={errors.password?.message}
               {...register('password')}
             />
