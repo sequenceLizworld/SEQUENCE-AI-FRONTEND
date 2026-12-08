@@ -385,4 +385,38 @@ export const AdminPage: React.FC = () => {
               </Button>
             </div>
           </div>
-          
+          <label className="inline-flex items-center gap-2 text-xs text-seq-text cursor-pointer select-none">
+            <input
+              type="checkbox"
+              checked={settingIsSecret}
+              onChange={(e) => setSettingIsSecret(e.target.checked)}
+              className="h-4 w-4 rounded border-seq-border bg-seq-canvas text-seq-accent"
+            />
+            <span>Store as encrypted secret (masked in UI and audit logs)</span>
+          </label>
+
+          {settingsQuery.isLoading ? (
+            <Spinner label="Loading settings..." />
+          ) : (
+            <div className="divide-y divide-seq-border border-t border-seq-border pt-2">
+              {(settingsQuery.data ?? []).map((setting) => (
+                <div key={setting.id} className="py-3 flex items-center justify-between gap-3">
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <span className="text-xs font-mono font-semibold text-seq-accent">
+                        {setting.key}
+                      </span>
+                      {setting.isSecret && <Badge variant="warning">Secret</Badge>}
+                    </div>
+                    {setting.description && (
+                      <p className="text-xs text-seq-muted">{setting.description}</p>
+                    )}
+                  </div>
+                  <span className="text-xs font-mono text-seq-text">{setting.value}</span>
+                </div>
+              ))}
+            </div>
+          )}
+        </Card>
+      )}
+      
