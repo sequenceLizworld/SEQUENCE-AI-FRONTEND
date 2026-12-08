@@ -3,9 +3,11 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { Terminal, Lock, Mail, ArrowRight } from 'lucide-react';
+import { useQuery } from '@tanstack/react-query';
+import { Terminal, Lock, Mail, ArrowRight, ShieldCheck } from 'lucide-react';
 import { Button, Card, Input } from '@/components/ui';
 import { ApiErrorAlert } from '@/components/feedback/ApiErrorAlert';
+import { authApi } from '@/api/endpoints/auth.api';
 import { normalizeApiError, type ApiClientError } from '@/api/apiError';
 import { useAuthStore } from '@/store/auth.store';
 import { env } from '@/config/env';
@@ -22,6 +24,12 @@ export const LoginPage: React.FC = () => {
   const location = useLocation();
   const login = useAuthStore((s) => s.login);
   const [apiError, setApiError] = useState<ApiClientError | null>(null);
+
+  const bootstrapStatusQuery = useQuery({
+    queryKey: ['auth', 'bootstrap-status'],
+    queryFn: () => authApi.getBootstrapStatus(),
+    retry: false,
+  });
 
   const fromPath =
     (location.state as { from?: { pathname?: string } } | null)?.from?.pathname || '/';
@@ -71,6 +79,25 @@ export const LoginPage: React.FC = () => {
         </div>
 
         <Card className="p-6 sm:p-7 space-y-5">
+          {bootstrapStatusQuery.data && !bootstrapStatusQuery.data.ownerExists && (
+            <div className="rounded-xl border border-seq-accent/40 bg-seq-accent/10 p-3.5 text-xs space-y-1.5">
+              <div className="flex items-center gap-1.5 font-semibold text-seq-text">
+                <ShieldCheck className="h-4 w-4 text-seq-accent shrink-0" />
+                <span>Platform Owner Not Yet Initialized</span>
+              </div>
+              <p className="text-seq-muted leading-relaxed">
+                Deploying {env.appName} for the first time? Complete the one-time Owner setup to
+                activate the root administrator account.
+              </p>
+              <Link
+                to="/claim-owner"
+                className="inline-block font-semibold text-seq-accent hover:underline"
+              >
+                Claim Platform Owner Account →
+              </Link>
+            </div>
+          )}
+
           <ApiErrorAlert error={apiError} />
 
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
