@@ -525,4 +525,23 @@ export const AdminPage: React.FC = () => {
                       IP: {evt.ipAddress || 'n/a'} • {new Date(evt.createdAt).toLocaleString()}
                     </p>
                   </div>
-                  
+                  {!evt.resolved && (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      isLoading={resolveSecurityMutation.isPending}
+                      onClick={() => resolveSecurityMutation.mutate(evt.id)}
+                      leftIcon={<CheckCircle2 className="h-3.5 w-3.5" />}
+                    >
+                      Mark Resolved
+                    </Button>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+        </Card>
+      )}
+    </div>
+  );
+};
