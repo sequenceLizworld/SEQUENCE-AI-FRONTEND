@@ -18,6 +18,18 @@ export interface ChangePasswordRequest {
   newPassword: string;
 }
 
+export interface BootstrapStatusResponse {
+  ownerExists: boolean;
+  claimAvailable: boolean;
+}
+
+export interface ClaimOwnerRequest {
+  fullName: string;
+  email: string;
+  password: string;
+  bootstrapSecret: string;
+}
+
 export const authApi = {
   register(payload: RegisterRequest): Promise<UserProfile> {
     return unwrapData(
@@ -61,6 +73,18 @@ export const authApi = {
         '/auth/change-password',
         payload
       )
+    );
+  },
+
+  getBootstrapStatus(): Promise<BootstrapStatusResponse> {
+    return unwrapData(
+      httpClient.get<ApiSuccessResponse<BootstrapStatusResponse>>('/auth/bootstrap-status')
+    );
+  },
+
+  claimOwner(payload: ClaimOwnerRequest): Promise<AuthSessionPayload> {
+    return unwrapData(
+      httpClient.post<ApiSuccessResponse<AuthSessionPayload>>('/auth/claim-owner', payload)
     );
   },
 };
