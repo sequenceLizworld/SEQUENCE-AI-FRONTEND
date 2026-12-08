@@ -79,15 +79,15 @@ export const LoginPage: React.FC = () => {
         </div>
 
         <Card className="p-6 sm:p-7 space-y-5">
-          {bootstrapStatusQuery.data && !bootstrapStatusQuery.data.ownerExists && (
+          {bootstrapStatusQuery.data?.ownerExists !== true && (
             <div className="rounded-xl border border-seq-accent/40 bg-seq-accent/10 p-3.5 text-xs space-y-1.5">
               <div className="flex items-center gap-1.5 font-semibold text-seq-text">
                 <ShieldCheck className="h-4 w-4 text-seq-accent shrink-0" />
-                <span>Platform Owner Not Yet Initialized</span>
+                <span>First-Time Platform Owner Setup</span>
               </div>
               <p className="text-seq-muted leading-relaxed">
-                Deploying {env.appName} for the first time? Complete the one-time Owner setup to
-                activate the root administrator account.
+                Deploying {env.appName} without an Owner account yet? Use your server bootstrap
+                secret to claim and activate the single root Owner profile.
               </p>
               <Link
                 to="/claim-owner"
