@@ -3,8 +3,8 @@ import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { useQuery } from '@tanstack/react-query';
-import { ShieldCheck, KeyRound, Lock, Mail, User, ArrowRight } from 'lucide-react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { ShieldCheck, KeyRound, Lock, Mail, User, ArrowRight, Eye, EyeOff } from 'lucide-react';
 import { AlertBanner, Badge, Button, Card, Input, Spinner } from '@/components/ui';
 import { ApiErrorAlert } from '@/components/feedback/ApiErrorAlert';
 import { authApi } from '@/api/endpoints/auth.api';
@@ -35,8 +35,12 @@ type ClaimOwnerFormValues = z.infer<typeof claimOwnerFormSchema>;
 
 export const ClaimOwnerPage: React.FC = () => {
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const login = useAuthStore((s) => s.login);
   const [claimError, setClaimError] = useState<ApiClientError | null>(null);
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [showSecret, setShowSecret] = useState(false);
 
   const statusQuery = useQuery({
     queryKey: ['auth', 'bootstrap-status'],
@@ -74,8 +78,8 @@ export const ClaimOwnerPage: React.FC = () => {
       });
 
       resetField('bootstrapSecret');
+      await queryClient.invalidateQueries({ queryKey: ['auth', 'bootstrap-status'] });
 
-      // Immediately sign into the newly claimed OWNER account using your standard login flow
       await login({
         email: trimmedEmail,
         password: values.password,
@@ -153,19 +157,45 @@ export const ClaimOwnerPage: React.FC = () => {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <Input
                 label="Password (Min 12 chars)"
-                type="password"
+                type={showPassword ? 'text' : 'password'}
                 autoComplete="new-password"
                 placeholder="Upper, lower, number & symbol"
                 leftAddon={<Lock className="h-4 w-4" />}
+                rightAddon={
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((prev) => !prev)}
+                    aria-label={showPassword ? 'Hide password' : 'Show password'}
+                    className="text-seq-muted hover:text-seq-text focus:outline-none"
+                  >
+                    {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  </button>
+                }
                 error={errors.password?.message}
                 {...register('password')}
               />
               <Input
                 label="Confirm Password"
-                type="password"
+                type={showConfirmPassword ? 'text' : 'password'}
                 autoComplete="new-password"
                 placeholder="Repeat password"
                 leftAddon={<Lock className="h-4 w-4" />}
+                rightAddon={
+                  <button
+                    type="button"
+                    onClick={() => setShowConfirmPassword((prev) => !prev)}
+                    aria-label={
+                      showConfirmPassword ? 'Hide confirm password' : 'Show confirm password'
+                    }
+                    className="text-seq-muted hover:text-seq-text focus:outline-none"
+                  >
+                    {showConfirmPassword ? (
+                      <EyeOff className="h-4 w-4" />
+                    ) : (
+                      <Eye className="h-4 w-4" />
+                    )}
+                  </button>
+                }
                 error={errors.confirmPassword?.message}
                 {...register('confirmPassword')}
               />
@@ -173,10 +203,20 @@ export const ClaimOwnerPage: React.FC = () => {
 
             <Input
               label="Server Bootstrap Secret (OWNER_BOOTSTRAP_SECRET)"
-              type="password"
+              type={showSecret ? 'text' : 'password'}
               autoComplete="off"
               placeholder="Paste secret from SEQUENCE-AI-BACKEND .env"
               leftAddon={<KeyRound className="h-4 w-4" />}
+              rightAddon={
+                <button
+                  type="button"
+                  onClick={() => setShowSecret((prev) => !prev)}
+                  aria-label={showSecret ? 'Hide bootstrap secret' : 'Show bootstrap secret'}
+                  className="text-seq-muted hover:text-seq-text focus:outline-none"
+                >
+                  {showSecret ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                </button>
+              }
               error={errors.bootstrapSecret?.message}
               {...register('bootstrapSecret')}
             />
