@@ -1,20 +1,21 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { useMutation, useQuery } from '@tanstack/react-query';
-import { ShieldCheck, KeyRound, Lock } from 'lucide-react';
+import { useQuery } from '@tanstack/react-query';
+import { ShieldCheck, KeyRound, Lock, Mail, User, ArrowRight } from 'lucide-react';
 import { AlertBanner, Badge, Button, Card, Input, Spinner } from '@/components/ui';
 import { ApiErrorAlert } from '@/components/feedback/ApiErrorAlert';
 import { authApi } from '@/api/endpoints/auth.api';
 import { normalizeApiError, type ApiClientError } from '@/api/apiError';
 import { useAuthStore } from '@/store/auth.store';
+import { env } from '@/config/env';
 
 const claimOwnerFormSchema = z
   .object({
     fullName: z.string().min(2, 'Full name must be at least 2 characters').max(120),
-    email: z.string().email('Enter a valid administrator email address'),
+    email: z.string().email('Enter a valid Gmail or administrator email address'),
     password: z
       .string()
       .min(12, 'Owner password must be at least 12 characters')
@@ -34,8 +35,8 @@ type ClaimOwnerFormValues = z.infer<typeof claimOwnerFormSchema>;
 
 export const ClaimOwnerPage: React.FC = () => {
   const navigate = useNavigate();
-  const setAuthenticatedSession = useAuthStore((s) => s.setAuthenticatedSession);
-  const [claimError, setClaimError] = React.useState<ApiClientError | null>(null);
+  const login = useAuthStore((s) => s.login);
+  const [claimError, setClaimError] = useState<ApiClientError | null>(null);
 
   const statusQuery = useQuery({
     queryKey: ['auth', 'bootstrap-status'],
@@ -47,7 +48,7 @@ export const ClaimOwnerPage: React.FC = () => {
     register,
     handleSubmit,
     resetField,
-    formState: { errors },
+    formState: { errors, isSubmitting },
   } = useForm<ClaimOwnerFormValues>({
     resolver: zodResolver(claimOwnerFormSchema),
     defaultValues: {
@@ -59,27 +60,35 @@ export const ClaimOwnerPage: React.FC = () => {
     },
   });
 
-  const claimMutation = useMutation({
-    mutationFn: (values: ClaimOwnerFormValues) =>
-      authApi.claimOwner({
-        fullName: values.fullName.trim(),
-        email: values.email.trim(),
+  const onSubmit = async (values: ClaimOwnerFormValues) => {
+    setClaimError(null);
+    const trimmedEmail = values.email.trim();
+    const trimmedName = values.fullName.trim();
+
+    try {
+      await authApi.claimOwner({
+        fullName: trimmedName,
+        email: trimmedEmail,
         password: values.password,
         bootstrapSecret: values.bootstrapSecret,
-      }),
-    onSuccess: (session) => {
+      });
+
       resetField('bootstrapSecret');
+
+      // Immediately sign into the newly claimed OWNER account using your standard login flow
+      await login({
+        email: trimmedEmail,
+        password: values.password,
+      });
+
       resetField('password');
       resetField('confirmPassword');
-      setClaimError(null);
-      setAuthenticatedSession(session.user);
       navigate('/', { replace: true });
-    },
-    onError: (err) => {
+    } catch (err) {
       resetField('bootstrapSecret');
       setClaimError(normalizeApiError(err));
-    },
-  });
+    }
+  };
 
   if (statusQuery.isLoading) {
     return (
@@ -94,99 +103,103 @@ export const ClaimOwnerPage: React.FC = () => {
   }
 
   return (
-    <div className="min-h-screen bg-seq-canvas flex items-center justify-center p-4">
-      <Card className="w-full max-w-lg p-6 sm:p-8 space-y-6">
-        <div className="space-y-2">
-          <Badge variant="accent">
-            <ShieldCheck className="h-3.5 w-3.5" />
-            <span>One-Time First-Owner Initialization</span>
-          </Badge>
-          <h1 className="text-xl sm:text-2xl font-bold text-seq-text">
-            Claim Platform Owner Account
-          </h1>
-          <p className="text-xs sm:text-sm text-seq-muted leading-relaxed">
-            No platform Owner exists yet. Enter the server{' '}
-            <code className="text-seq-accent">OWNER_BOOTSTRAP_SECRET</code> to create the single
-            root Owner account. Once created, this setup page permanently locks.
-          </p>
-        </div>
-
-        {statusQuery.data && !statusQuery.data.claimAvailable && (
-          <AlertBanner
-            variant="warning"
-            title="Server Bootstrap Secret Not Configured"
-            description="Set OWNER_BOOTSTRAP_SECRET (32+ characters) in SEQUENCE-AI-BACKEND's .env file and restart the backend server."
-          />
-        )}
-
-        <ApiErrorAlert error={claimError} />
-
-        <form
-          onSubmit={handleSubmit((vals) => claimMutation.mutate(vals))}
-          className="space-y-4"
-          noValidate
-        >
-          <Input
-            label="Owner Full Name"
-            placeholder="System Owner"
-            error={errors.fullName?.message}
-            {...register('fullName')}
-          />
-
-          <Input
-            label="Owner Email Address"
-            type="email"
-            autoComplete="email"
-            placeholder="owner@yourdomain.com"
-            error={errors.email?.message}
-            {...register('email')}
-          />
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <Input
-              label="Strong Password (Min 12 chars)"
-              type="password"
-              autoComplete="new-password"
-              error={errors.password?.message}
-              {...register('password')}
-            />
-            <Input
-              label="Confirm Password"
-              type="password"
-              autoComplete="new-password"
-              error={errors.confirmPassword?.message}
-              {...register('confirmPassword')}
-            />
+    <div className="min-h-screen bg-seq-canvas flex items-center justify-center px-4 py-12">
+      <div className="w-full max-w-lg space-y-6">
+        <Card className="p-6 sm:p-8 space-y-6">
+          <div className="space-y-2">
+            <Badge variant="accent">
+              <ShieldCheck className="h-3.5 w-3.5" />
+              <span>One-Time First-Owner Initialization</span>
+            </Badge>
+            <h1 className="text-xl sm:text-2xl font-bold text-seq-text">
+              Claim {env.appName} Owner Account
+            </h1>
+            <p className="text-xs sm:text-sm text-seq-muted leading-relaxed">
+              Enter your Gmail/administrator email, a strong password, and the server{' '}
+              <code className="text-seq-accent">OWNER_BOOTSTRAP_SECRET</code> to activate the
+              single root Owner profile. Once created, this setup page permanently locks.
+            </p>
           </div>
 
-          <Input
-            label="Server Bootstrap Secret (OWNER_BOOTSTRAP_SECRET)"
-            type="password"
-            autoComplete="off"
-            placeholder="Paste 32+ char secret from backend .env"
-            leftAddon={<KeyRound className="h-4 w-4" />}
-            error={errors.bootstrapSecret?.message}
-            {...register('bootstrapSecret')}
-          />
+          {statusQuery.data && !statusQuery.data.claimAvailable && (
+            <AlertBanner
+              variant="warning"
+              title="Server Bootstrap Secret Not Configured"
+              description="Add OWNER_BOOTSTRAP_SECRET (32+ characters) to SEQUENCE-AI-BACKEND's .env file and restart the backend server before submitting."
+            />
+          )}
 
-          <Button
-            type="submit"
-            className="w-full"
-            isLoading={claimMutation.isPending}
-            disabled={statusQuery.data?.claimAvailable === false || claimMutation.isPending}
-            leftIcon={<Lock className="h-4 w-4" />}
-          >
-            Initialize & Sign In as Platform Owner
-          </Button>
-        </form>
+          <ApiErrorAlert error={claimError} />
 
-        <div className="pt-3 border-t border-seq-border flex items-center justify-between text-xs text-seq-muted">
-          <span>Already initialized?</span>
-          <Link to="/login" className="text-seq-accent hover:underline font-medium">
-            Sign in to SEQUENCE AI
-          </Link>
-        </div>
-      </Card>
+          <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
+            <Input
+              label="Owner Full Name"
+              placeholder="Your Full Name"
+              leftAddon={<User className="h-4 w-4" />}
+              error={errors.fullName?.message}
+              {...register('fullName')}
+            />
+
+            <Input
+              label="Owner Gmail / Email Address"
+              type="email"
+              autoComplete="email"
+              placeholder="you@gmail.com"
+              leftAddon={<Mail className="h-4 w-4" />}
+              error={errors.email?.message}
+              {...register('email')}
+            />
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <Input
+                label="Password (Min 12 chars)"
+                type="password"
+                autoComplete="new-password"
+                placeholder="Upper, lower, number & symbol"
+                leftAddon={<Lock className="h-4 w-4" />}
+                error={errors.password?.message}
+                {...register('password')}
+              />
+              <Input
+                label="Confirm Password"
+                type="password"
+                autoComplete="new-password"
+                placeholder="Repeat password"
+                leftAddon={<Lock className="h-4 w-4" />}
+                error={errors.confirmPassword?.message}
+                {...register('confirmPassword')}
+              />
+            </div>
+
+            <Input
+              label="Server Bootstrap Secret (OWNER_BOOTSTRAP_SECRET)"
+              type="password"
+              autoComplete="off"
+              placeholder="Paste secret from SEQUENCE-AI-BACKEND .env"
+              leftAddon={<KeyRound className="h-4 w-4" />}
+              error={errors.bootstrapSecret?.message}
+              {...register('bootstrapSecret')}
+            />
+
+            <Button
+              type="submit"
+              className="w-full"
+              isLoading={isSubmitting}
+              disabled={statusQuery.data?.claimAvailable === false || isSubmitting}
+              rightIcon={<ArrowRight className="h-4 w-4" />}
+            >
+              Claim Owner & Sign In
+            </Button>
+          </form>
+
+          <div className="pt-3 border-t border-seq-border flex items-center justify-between text-xs text-seq-muted">
+            <span>Already initialized?</span>
+            <Link to="/login" className="text-seq-accent hover:underline font-medium">
+              Sign in with Gmail & password
+            </Link>
+          </div>
+        </Card>
+      </div>
     </div>
   );
 };
