@@ -1,30 +1,34 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { env } from '@/config/env';
+import { useAuthStore } from '@/store/auth.store';
+import { AppRouter } from './router';
 
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
+      staleTime: 20_000,
       retry: 1,
       refetchOnWindowFocus: false,
-      staleTime: 15_000,
     },
   },
 });
 
-export const App: React.FC<{ children?: React.ReactNode }> = ({ children }) => {
+const AuthInitializer: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const initializeAuth = useAuthStore((s) => s.initializeAuth);
+
+  useEffect(() => {
+    void initializeAuth();
+  }, [initializeAuth]);
+
+  return <>{children}</>;
+};
+
+export const App: React.FC = () => {
   return (
     <QueryClientProvider client={queryClient}>
-      {children ?? (
-        <div className="min-h-screen bg-seq-canvas text-seq-text flex items-center justify-center p-6">
-          <div className="max-w-md w-full rounded-xl border border-seq-border bg-seq-surface p-6 text-center space-y-2">
-            <h1 className="text-xl font-semibold tracking-tight">{env.appName}</h1>
-            <p className="text-sm text-seq-muted">
-              Operating environment initialized. Router and modules attach in Sessions 3–6.
-            </p>
-          </div>
-        </div>
-      )}
+      <AuthInitializer>
+        <AppRouter />
+      </AuthInitializer>
     </QueryClientProvider>
   );
 };
