@@ -236,4 +236,61 @@ export const AdminPage: React.FC = () => {
                         {u.email} • Joined {new Date(u.createdAt).toLocaleDateString()}
                       </p>
                     </div>
-                    
+                    {!targetIsOwner && (
+                      <div className="flex flex-wrap items-center gap-2">
+                        {!u.isApproved && (
+                          <Button
+                            size="sm"
+                            variant="primary"
+                            isLoading={approveMutation.isPending}
+                            onClick={() =>
+                              approveMutation.mutate({ userId: u.id, isApproved: true })
+                            }
+                            leftIcon={<UserCheck className="h-3.5 w-3.5" />}
+                          >
+                            Approve User
+                          </Button>
+                        )}
+
+                        {isOwner && u.isApproved && (
+                          <div className="w-40">
+                            <Select
+                              aria-label={`Role for ${u.email}`}
+                              value={u.role}
+                              onChange={(e) =>
+                                roleMutation.mutate({
+                                  userId: u.id,
+                                  role: e.target.value as Exclude<UserRole, 'OWNER'>,
+                                })
+                              }
+                              options={[
+                                { value: 'APPROVED_USER', label: 'APPROVED_USER' },
+                                { value: 'ADMIN', label: 'ADMIN' },
+                              ]}
+                            />
+                          </div>
+                        )}
+
+                        <Button
+                          size="sm"
+                          variant={u.isSuspended ? 'outline' : 'danger'}
+                          onClick={() =>
+                            suspendMutation.mutate({
+                              userId: u.id,
+                              suspended: !u.isSuspended,
+                            })
+                          }
+                          leftIcon={<Ban className="h-3.5 w-3.5" />}
+                        >
+                          {u.isSuspended ? 'Unsuspend' : 'Suspend'}
+                        </Button>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </Card>
+      )}
+      
