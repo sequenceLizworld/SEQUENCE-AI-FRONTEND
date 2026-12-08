@@ -4,7 +4,17 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { useQuery } from '@tanstack/react-query';
-import { Terminal, Lock, Mail, User, ArrowRight, ShieldAlert, ShieldCheck } from 'lucide-react';
+import {
+  Terminal,
+  Lock,
+  Mail,
+  User,
+  ArrowRight,
+  ShieldAlert,
+  ShieldCheck,
+  Eye,
+  EyeOff,
+} from 'lucide-react';
 import { Button, Card, Input } from '@/components/ui';
 import { ApiErrorAlert } from '@/components/feedback/ApiErrorAlert';
 import { authApi } from '@/api/endpoints/auth.api';
@@ -33,6 +43,8 @@ type RegisterFormValues = z.infer<typeof registerSchema>;
 export const RegisterPage: React.FC = () => {
   const navigate = useNavigate();
   const [apiError, setApiError] = useState<ApiClientError | null>(null);
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
   const bootstrapStatusQuery = useQuery({
     queryKey: ['auth', 'bootstrap-status'],
@@ -95,7 +107,7 @@ export const RegisterPage: React.FC = () => {
                 accounts are created in <code className="text-seq-warning">PENDING_APPROVAL</code>{' '}
                 state until approved by the platform Owner or an Admin.
               </p>
-              {bootstrapStatusQuery.data?.ownerExists !== true && (
+              {bootstrapStatusQuery.data?.ownerExists === false && (
                 <p className="pt-1 border-t border-seq-border/60">
                   <Link
                     to="/claim-owner"
@@ -134,20 +146,44 @@ export const RegisterPage: React.FC = () => {
 
             <Input
               label="Password"
-              type="password"
+              type={showPassword ? 'text' : 'password'}
               autoComplete="new-password"
               placeholder="Min 10 chars, upper, lower & number"
               leftAddon={<Lock className="h-4 w-4" />}
+              rightAddon={
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((prev) => !prev)}
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  className="text-seq-muted hover:text-seq-text focus:outline-none"
+                >
+                  {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                </button>
+              }
               error={errors.password?.message}
               {...register('password')}
             />
 
             <Input
               label="Confirm Password"
-              type="password"
+              type={showConfirmPassword ? 'text' : 'password'}
               autoComplete="new-password"
               placeholder="Repeat password"
               leftAddon={<Lock className="h-4 w-4" />}
+              rightAddon={
+                <button
+                  type="button"
+                  onClick={() => setShowConfirmPassword((prev) => !prev)}
+                  aria-label={showConfirmPassword ? 'Hide confirm password' : 'Show confirm password'}
+                  className="text-seq-muted hover:text-seq-text focus:outline-none"
+                >
+                  {showConfirmPassword ? (
+                    <EyeOff className="h-4 w-4" />
+                  ) : (
+                    <Eye className="h-4 w-4" />
+                  )}
+                </button>
+              }
               error={errors.confirmPassword?.message}
               {...register('confirmPassword')}
             />
