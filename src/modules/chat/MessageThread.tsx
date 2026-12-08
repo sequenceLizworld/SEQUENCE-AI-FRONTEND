@@ -95,11 +95,11 @@ export const MessageThread: React.FC<MessageThreadProps> = ({
             >
               <div className="whitespace-pre-wrap break-words font-sans">{msg.content}</div>
 
-              {!isUser && (msg.model || msg.totalTokens !== null) && (
+              {!isUser && (msg.modelUsed || msg.tokenCount !== null) && (
                 <div className="pt-2 border-t border-seq-border/60 flex flex-wrap items-center gap-2 text-[11px] text-seq-muted">
-                  {msg.model && <Badge variant="neutral">{msg.model}</Badge>}
-                  {msg.totalTokens !== null && (
-                    <span>{msg.totalTokens.toLocaleString()} tokens</span>
+                  {msg.modelUsed && <Badge variant="neutral">{msg.modelUsed}</Badge>}
+                  {msg.tokenCount !== null && (
+                    <span>{msg.tokenCount.toLocaleString()} tokens</span>
                   )}
                   <span>{new Date(msg.createdAt).toLocaleTimeString()}</span>
                 </div>
